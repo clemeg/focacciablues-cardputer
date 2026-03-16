@@ -21,7 +21,7 @@ void DisplayManager::pushSprite() {
 
 void DisplayManager::drawStatusBar(const GpsData& gps, uint8_t battery,
                                     bool loraOk, SosState sosState,
-                                    Screen currentScreen) {
+                                    Screen currentScreen, bool recording) {
     // Background
     uint16_t bgColor = (sosState == SOS_ACTIVE) ?
         ((millis() / SOS_FLASH_INTERVAL_MS) % 2 == 0 ? TFT_RED : TFT_DARKGREY) :
@@ -55,12 +55,24 @@ void DisplayManager::drawStatusBar(const GpsData& gps, uint8_t battery,
     _canvas.setCursor(xPos, 3);
     _canvas.print(loraOk ? "L:OK" : "L:--");
 
-    // SOS indicator
+    // SOS indicator with padded red background
     if (sosState == SOS_ACTIVE) {
-        xPos = 155;
+        xPos = 149;
+        _canvas.fillRect(xPos, 1, 28, 12, TFT_RED);
         _canvas.setTextColor(TFT_WHITE, TFT_RED);
-        _canvas.setCursor(xPos, 3);
+        _canvas.setCursor(xPos + 2, 3);
         _canvas.print("SOS!");
+    }
+    // Recording indicator
+    else if (recording) {
+        xPos = 150;
+        bool blink = (millis() / 500) % 2 == 0;
+        if (blink) {
+            _canvas.fillCircle(xPos + 3, 7, 3, TFT_RED);
+        }
+        _canvas.setTextColor(TFT_RED, bgColor);
+        _canvas.setCursor(xPos + 8, 3);
+        _canvas.print("REC");
     }
 
     // Battery (right)

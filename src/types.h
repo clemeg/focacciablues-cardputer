@@ -27,6 +27,8 @@ struct GpsData {
 struct TrackPoint {
     double lat;
     double lon;
+    double altitude;    // meters
+    double speed;       // km/h at this point
     uint32_t timestamp; // millis()
 };
 
@@ -49,15 +51,46 @@ struct LoRaMessage {
 };
 
 // =============================================================================
+// Waypoint POI Types
+// =============================================================================
+enum WaypointType : uint8_t {
+    WP_WATER = 0,
+    WP_RIVER,
+    WP_GATE,
+    WP_CAMP,
+    WP_PARKING,
+    WP_JUNCTION,
+    WP_DANGER,
+    WP_SHELTER,
+    WP_VIEWPOINT,
+    WP_RUINS,
+    WP_BRIDGE,
+    WP_FOOD,
+    WP_TYPE_COUNT
+};
+
+struct Waypoint {
+    double lat;
+    double lon;
+    double altitude;
+    WaypointType type;
+    uint32_t timestamp;  // millis() when placed
+};
+
+#define MAX_WAYPOINTS 50
+
+// =============================================================================
 // Screens
 // =============================================================================
 enum Screen : uint8_t {
     SCREEN_DASHBOARD = 0,
     SCREEN_MAP,
+    SCREEN_ELEVATION,
     SCREEN_SATELLITES,
     SCREEN_LORA,
     SCREEN_SOS,
     SCREEN_SETTINGS,
+    SCREEN_HELP,
     SCREEN_COUNT
 };
 
@@ -91,4 +124,6 @@ struct AppSettings {
     bool beaconEnabled = false;
     uint32_t beaconIntervalMs = 60000;
     uint32_t deviceId = 0; // auto-generated from MAC
+    uint16_t screenTimeoutSec = 0;     // 0 = never, else seconds
+    uint16_t gpsTrackIntervalSec = 5;  // GPS track point interval in seconds
 };

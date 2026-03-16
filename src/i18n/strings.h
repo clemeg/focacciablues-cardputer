@@ -10,10 +10,12 @@
 enum StringId : uint8_t {
     STR_DASHBOARD = 0,
     STR_MAP,
+    STR_ELEVATION,
     STR_SATELLITES,
     STR_LORA,
     STR_SOS,
     STR_SETTINGS,
+    STR_HELP,
     STR_NO_FIX,
     STR_FIX_OK,
     STR_LAT,
@@ -53,6 +55,37 @@ enum StringId : uint8_t {
     STR_NORTH,
     STR_SCALE,
     STR_SNR,
+    STR_SCREEN_TIMEOUT,
+    STR_GPS_INTERVAL,
+    STR_NEVER,
+    STR_WAYPOINT_PLACE,
+    STR_WAYPOINT_PLACED,
+    STR_WP_WATER,
+    STR_WP_RIVER,
+    STR_WP_GATE,
+    STR_WP_CAMP,
+    STR_WP_PARKING,
+    STR_WP_JUNCTION,
+    STR_WP_DANGER,
+    STR_WP_SHELTER,
+    STR_WP_VIEWPOINT,
+    STR_WP_RUINS,
+    STR_WP_BRIDGE,
+    STR_WP_FOOD,
+    STR_EXCELLENT,
+    STR_GOOD,
+    STR_MODERATE,
+    STR_POOR,
+    STR_GUIDE,
+    STR_CYCLE_SCREENS,
+    STR_HOLD_3S_SOS,
+    STR_HOLD_3S_CANCEL,
+    STR_PLACE_WP,
+    STR_SEND_LORA_MSG,
+    STR_ACTIVATING_SOS,
+    STR_CANCELLING_SOS,
+    STR_STARTING_REC,
+    STR_STOPPING_REC,
     STR_COUNT // must be last
 };
 
@@ -62,6 +95,8 @@ static const char* const STRING_TABLE[][2] = {
     {"Dashboard",           "Dashboard"},
     // STR_MAP
     {"Map",                 "Mappa"},
+    // STR_ELEVATION
+    {"Elevation",           "Altimetria"},
     // STR_SATELLITES
     {"Satellites",          "Satelliti"},
     // STR_LORA
@@ -70,6 +105,8 @@ static const char* const STRING_TABLE[][2] = {
     {"SOS",                 "SOS"},
     // STR_SETTINGS
     {"Settings",            "Impostazioni"},
+    // STR_HELP
+    {"Help",                "Guida"},
     // STR_NO_FIX
     {"No GPS Fix",          "Nessun Fix GPS"},
     // STR_FIX_OK
@@ -148,6 +185,68 @@ static const char* const STRING_TABLE[][2] = {
     {"Scale",               "Scala"},
     // STR_SNR
     {"SNR",                 "SNR"},
+    // STR_SCREEN_TIMEOUT
+    {"Screen Off",          "Spegni Schermo"},
+    // STR_GPS_INTERVAL
+    {"GPS Interval",        "Intervallo GPS"},
+    // STR_NEVER
+    {"Never",               "Mai"},
+    // STR_WAYPOINT_PLACE
+    {"Place Marker",        "Segna Punto"},
+    // STR_WAYPOINT_PLACED
+    {"Marker placed!",      "Punto segnato!"},
+    // STR_WP_WATER
+    {"Water",               "Acqua"},
+    // STR_WP_RIVER
+    {"River",               "Fiume"},
+    // STR_WP_GATE
+    {"Gate",                "Cancello"},
+    // STR_WP_CAMP
+    {"Camp",                "Campo"},
+    // STR_WP_PARKING
+    {"Parking",             "Parch."},
+    // STR_WP_JUNCTION
+    {"Trail",               "Bivio"},
+    // STR_WP_DANGER
+    {"Danger",              "Pericolo"},
+    // STR_WP_SHELTER
+    {"Shelter",             "Rifugio"},
+    // STR_WP_VIEWPOINT
+    {"View",                "Vista"},
+    // STR_WP_RUINS
+    {"Ruins",               "Ruderi"},
+    // STR_WP_BRIDGE
+    {"Bridge",              "Ponte"},
+    // STR_WP_FOOD
+    {"Food",                "Ristoro"},
+    // STR_EXCELLENT
+    {"Excellent",           "Ottimo"},
+    // STR_GOOD
+    {"Good",                "Buono"},
+    // STR_MODERATE
+    {"Moderate",            "Discreto"},
+    // STR_POOR
+    {"Poor",                "Scarso"},
+    // STR_GUIDE
+    {"Quick Guide",         "Guida Rapida"},
+    // STR_CYCLE_SCREENS
+    {"Cycle screens",       "Cambia schermo"},
+    // STR_HOLD_3S_SOS
+    {"Hold 3s: send SOS",   "Tieni 3s: invia SOS"},
+    // STR_HOLD_3S_CANCEL
+    {"Hold 3s: cancel SOS", "Tieni 3s: annulla"},
+    // STR_PLACE_WP
+    {"Place waypoint",      "Segna punto"},
+    // STR_SEND_LORA_MSG
+    {"Send msg (screen 5)", "Invia msg (schermo 5)"},
+    // STR_ACTIVATING_SOS
+    {"Activating SOS...",   "Attivazione SOS..."},
+    // STR_CANCELLING_SOS
+    {"Cancelling SOS...",   "Annullamento SOS..."},
+    // STR_STARTING_REC
+    {"Starting...",         "Avvio..."},
+    // STR_STOPPING_REC
+    {"Stopping...",         "Arresto..."},
 };
 
 // Current language (global)

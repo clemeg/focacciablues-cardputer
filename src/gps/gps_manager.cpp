@@ -83,6 +83,8 @@ void GpsManager::updateData() {
 void GpsManager::addTrackPoint() {
     _track[_trackHead].lat = _data.lat;
     _track[_trackHead].lon = _data.lon;
+    _track[_trackHead].altitude = _data.altitude;
+    _track[_trackHead].speed = _data.speed;
     _track[_trackHead].timestamp = millis();
     _trackHead = (_trackHead + 1) % TRACK_BUFFER_SIZE;
     if (_trackCount < TRACK_BUFFER_SIZE) _trackCount++;

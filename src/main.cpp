@@ -76,7 +76,7 @@ void setup() {
 
     // Initialize UI
     uiManager.begin(&displayManager, &gpsManager, &loraManager,
-                     &sosManager, &appSettings);
+                     &sosManager, &appSettings, &storageManager);
 
     // Show init result
     displayManager.clear();

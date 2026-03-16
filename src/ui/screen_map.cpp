@@ -8,7 +8,40 @@
 #define MAP_W       DISPLAY_WIDTH
 #define MAP_H       (DISPLAY_HEIGHT - STATUS_BAR_HEIGHT - 16)
 
-void drawMap(DisplayManager& disp, GpsManager& gps) {
+// Waypoint colors per type
+static uint16_t waypointColor(WaypointType t) {
+    switch (t) {
+        case WP_WATER:     return TFT_CYAN;
+        case WP_RIVER:     return TFT_BLUE;
+        case WP_GATE:      return TFT_YELLOW;
+        case WP_CAMP:      return TFT_GREEN;
+        case WP_PARKING:   return TFT_BLUE;
+        case WP_JUNCTION:  return TFT_YELLOW;
+        case WP_DANGER:    return TFT_RED;
+        case WP_SHELTER:   return TFT_RED;
+        case WP_VIEWPOINT: return TFT_CYAN;
+        case WP_RUINS:     return TFT_DARKGREY;
+        case WP_BRIDGE:    return TFT_ORANGE;
+        case WP_FOOD:      return TFT_RED;
+        default:           return TFT_WHITE;
+    }
+}
+
+// Waypoint 5x5 mini-icons for map display
+static void drawWaypointMini(DisplayManager& disp, int cx, int cy, WaypointType t) {
+    uint16_t c = waypointColor(t);
+    // Draw a small filled diamond/marker
+    disp.drawPixel(cx, cy - 2, c);
+    disp.drawLine(cx - 1, cy - 1, cx + 1, cy - 1, c);
+    disp.drawLine(cx - 2, cy, cx + 2, cy, c);
+    disp.drawLine(cx - 1, cy + 1, cx + 1, cy + 1, c);
+    disp.drawPixel(cx, cy + 2, c);
+    // White center dot for visibility
+    disp.drawPixel(cx, cy, TFT_WHITE);
+}
+
+void drawMap(DisplayManager& disp, GpsManager& gps,
+             const Waypoint* waypoints, int wpCount) {
     int mapY = disp.contentY() + MAP_Y_OFF;
 
     // Get track points
@@ -42,6 +75,14 @@ void drawMap(DisplayManager& disp, GpsManager& gps) {
         if (gpsData.lon > maxLon) maxLon = gpsData.lon;
     }
 
+    // Include waypoints in bounding box
+    for (int i = 0; i < wpCount; i++) {
+        if (waypoints[i].lat < minLat) minLat = waypoints[i].lat;
+        if (waypoints[i].lat > maxLat) maxLat = waypoints[i].lat;
+        if (waypoints[i].lon < minLon) minLon = waypoints[i].lon;
+        if (waypoints[i].lon > maxLon) maxLon = waypoints[i].lon;
+    }
+
     // Add padding (10%)
     double latRange = maxLat - minLat;
     double lonRange = maxLon - minLon;
@@ -60,10 +101,10 @@ void drawMap(DisplayManager& disp, GpsManager& gps) {
     lonRange = maxLon - minLon;
 
     // Map coordinates to pixels
-    auto mapX = [&](double lon) -> int {
+    auto mapXfn = [&](double lon) -> int {
         return MAP_X + (int)((lon - minLon) / lonRange * MAP_W);
     };
-    auto mapYcoord = [&](double lat) -> int {
+    auto mapYfn = [&](double lat) -> int {
         // Invert Y: higher lat = higher on screen
         return mapY + MAP_H - (int)((lat - minLat) / latRange * MAP_H);
     };
@@ -83,10 +124,10 @@ void drawMap(DisplayManager& disp, GpsManager& gps) {
 
     // Draw track points as connected line
     for (int i = 1; i < count; i++) {
-        int x0 = mapX(points[i - 1].lon);
-        int y0 = mapYcoord(points[i - 1].lat);
-        int x1 = mapX(points[i].lon);
-        int y1 = mapYcoord(points[i].lat);
+        int x0 = mapXfn(points[i - 1].lon);
+        int y0 = mapYfn(points[i - 1].lat);
+        int x1 = mapXfn(points[i].lon);
+        int y1 = mapYfn(points[i].lat);
 
         // Color gradient: older points dimmer
         uint16_t color = TFT_BLUE;
@@ -98,15 +139,22 @@ void drawMap(DisplayManager& disp, GpsManager& gps) {
 
     // Draw breadcrumb dots
     for (int i = 0; i < count; i++) {
-        int px = mapX(points[i].lon);
-        int py = mapYcoord(points[i].lat);
+        int px = mapXfn(points[i].lon);
+        int py = mapYfn(points[i].lat);
         disp.drawPixel(px, py, TFT_GREEN);
+    }
+
+    // Draw waypoint markers
+    for (int i = 0; i < wpCount; i++) {
+        int wx = mapXfn(waypoints[i].lon);
+        int wy = mapYfn(waypoints[i].lat);
+        drawWaypointMini(disp, wx, wy, waypoints[i].type);
     }
 
     // Draw current position (blinking crosshair)
     if (gpsData.hasFix) {
-        int cx = mapX(gpsData.lon);
-        int cy = mapYcoord(gpsData.lat);
+        int cx = mapXfn(gpsData.lon);
+        int cy = mapYfn(gpsData.lat);
         bool blink = (millis() / 500) % 2 == 0;
         uint16_t posColor = blink ? TFT_RED : TFT_YELLOW;
 
@@ -136,7 +184,7 @@ void drawMap(DisplayManager& disp, GpsManager& gps) {
         disp.printf("%s: ~%.0f m", tr(STR_SCALE), scaleLat);
     }
 
-    // Point count
-    disp.setCursor(160, infoY);
-    disp.printf("Pts: %d", count);
+    // Point count + waypoint count
+    disp.setCursor(150, infoY);
+    disp.printf("Pts:%d Mk:%d", count, wpCount);
 }

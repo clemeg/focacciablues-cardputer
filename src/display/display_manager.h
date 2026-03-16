@@ -11,7 +11,7 @@ public:
     void pushSprite();
 
     // Status bar
-    void drawStatusBar(const GpsData& gps, uint8_t battery, bool loraOk, SosState sosState, Screen currentScreen);
+    void drawStatusBar(const GpsData& gps, uint8_t battery, bool loraOk, SosState sosState, Screen currentScreen, bool recording = false);
 
     // Helpers
     void drawCenteredText(const char* text, int y, uint16_t color = TFT_WHITE, int fontSize = 1);

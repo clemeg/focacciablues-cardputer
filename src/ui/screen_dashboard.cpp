@@ -1,74 +1,110 @@
 #include "ui_manager.h"
 #include "../i18n/strings.h"
+#include <cmath>
 
-void drawDashboard(DisplayManager& disp, const GpsData& gps) {
-    int y = disp.contentY() + 2;
+// Draw a mini compass rose with heading indicator
+static void drawCompass(DisplayManager& disp, int cx, int cy, int r, double heading) {
+    // Outer circle
+    disp.drawCircle(cx, cy, r, TFT_DARKGREY);
+
+    // Cardinal ticks
+    disp.drawLine(cx, cy - r, cx, cy - r + 2, TFT_RED);   // N (red)
+    disp.drawLine(cx, cy + r, cx, cy + r - 2, TFT_DARKGREY); // S
+    disp.drawLine(cx + r, cy, cx + r - 2, cy, TFT_DARKGREY); // E
+    disp.drawLine(cx - r, cy, cx - r + 2, cy, TFT_DARKGREY); // W
+
+    // N label
+    disp.setTextSize(1);
+    disp.setTextColor(TFT_RED);
+    disp.setCursor(cx - 2, cy - r - 8);
+    disp.print("N");
+
+    // Heading arrow
+    float rad = heading * PI / 180.0;
+    int ax = (int)((r - 3) * sin(rad));
+    int ay = (int)(-(r - 3) * cos(rad));
+    disp.drawLine(cx, cy, cx + ax, cy + ay, TFT_CYAN);
+    // Arrow tip
+    disp.fillCircle(cx + ax, cy + ay, 1, TFT_YELLOW);
+    // Center dot
+    disp.fillCircle(cx, cy, 1, TFT_WHITE);
+}
+
+
+void drawDashboard(DisplayManager& disp, const GpsData& gps, bool recording) {
+    int y = disp.contentY();
     disp.setTextSize(1);
 
-    // GPS Fix status
+    // === LEFT COLUMN (coordinates + stats) ===
+    int leftW = 148; // left portion width
+
+    // GPS Fix indicator - compact
+    y += 2;
     if (gps.hasFix) {
-        disp.setTextColor(TFT_GREEN);
-        disp.setCursor(2, y);
-        disp.print(tr(STR_FIX_OK));
+        disp.fillCircle(6, y + 3, 3, TFT_GREEN);
     } else {
-        disp.setTextColor(TFT_RED);
-        disp.setCursor(2, y);
-        disp.print(tr(STR_NO_FIX));
-        if (gps.fixAgeMs > 0) {
-            disp.setTextColor(TFT_YELLOW);
-            disp.printf(" (%ds %s)", gps.fixAgeMs / 1000, tr(STR_AGO));
-        }
+        disp.fillCircle(6, y + 3, 3, TFT_RED);
     }
-    y += 12;
+    disp.setTextColor(gps.hasFix ? TFT_GREEN : TFT_RED);
+    disp.setCursor(12, y);
+    disp.print(gps.hasFix ? tr(STR_FIX_OK) : tr(STR_NO_FIX));
+    if (!gps.hasFix && gps.fixAgeMs > 0) {
+        disp.setTextColor(TFT_YELLOW);
+        disp.printf(" %ds", gps.fixAgeMs / 1000);
+    }
+    y += 11;
 
-    // Coordinates
+    // Coordinates - slightly larger feel with labels
+    disp.setTextColor(TFT_DARKGREY);
+    disp.setCursor(2, y);
+    disp.print(tr(STR_LAT));
     disp.setTextColor(TFT_WHITE);
-    disp.setCursor(2, y);
-    disp.printf("%s: %.6f", tr(STR_LAT), gps.lat);
+    disp.setCursor(24, y);
+    disp.printf("%.6f", gps.lat);
     y += 10;
 
+    disp.setTextColor(TFT_DARKGREY);
     disp.setCursor(2, y);
-    disp.printf("%s: %.6f", tr(STR_LON), gps.lon);
-    y += 10;
+    disp.print(tr(STR_LON));
+    disp.setTextColor(TFT_WHITE);
+    disp.setCursor(24, y);
+    disp.printf("%.6f", gps.lon);
+    y += 11;
 
-    // Altitude
+    // Alt + Speed on same line
+    disp.setTextColor(TFT_CYAN);
     disp.setCursor(2, y);
-    disp.printf("%s: %.0fm", tr(STR_ALT), gps.altitude);
-
-    // Speed (right column)
-    disp.setCursor(130, y);
-    disp.printf("%s: %.1f km/h", tr(STR_SPEED), gps.speed);
-    y += 10;
-
-    // Heading
-    disp.setCursor(2, y);
-    disp.printf("%s: %.0f", tr(STR_HEADING), gps.course);
-
-    // Draw compass indicator
-    {
-        int cx = 210, cy = y + 4;
-        float rad = gps.course * PI / 180.0;
-        int dx = (int)(8 * sin(rad));
-        int dy = (int)(-8 * cos(rad));
-        disp.drawLine(cx, cy, cx + dx, cy + dy, TFT_CYAN);
-        disp.drawPixel(cx + dx, cy + dy, TFT_RED);
-    }
+    disp.printf("%.0fm", gps.altitude);
+    disp.setTextColor(TFT_DARKGREY);
+    disp.setCursor(40, y);
+    disp.print("|");
+    disp.setTextColor(TFT_YELLOW);
+    disp.setCursor(48, y);
+    disp.printf("%.1f km/h", gps.speed);
+    disp.setTextColor(TFT_DARKGREY);
+    disp.setCursor(108, y);
+    disp.print("|");
+    disp.setTextColor(TFT_WHITE);
+    disp.setCursor(116, y);
+    disp.printf("%.0f", gps.course);
+    disp.print("\xF8"); // degree symbol attempt, falls back to char
     y += 12;
 
     // Divider
-    disp.drawLine(2, y, DISPLAY_WIDTH - 2, y, TFT_DARKGREY);
+    disp.drawLine(2, y, leftW - 2, y, TFT_DARKGREY);
     y += 3;
 
-    // Bottom row: Sats, HDOP, UTC, Distance
+    // Stats row 1: Sats, HDOP
     disp.setTextColor(TFT_CYAN);
     disp.setCursor(2, y);
     disp.printf("%s:%d", tr(STR_SATS), gps.satellites);
-
     disp.setCursor(55, y);
     disp.printf("%s:%.1f", tr(STR_HDOP), gps.hdop / 10.0);
+    y += 10;
 
-    disp.setCursor(115, y);
+    // Stats row 2: UTC time, Distance
     disp.setTextColor(TFT_YELLOW);
+    disp.setCursor(2, y);
     disp.printf("%s %s", tr(STR_TIME_UTC), gps.utcTime);
     y += 10;
 
@@ -76,9 +112,60 @@ void drawDashboard(DisplayManager& disp, const GpsData& gps) {
     disp.setCursor(2, y);
     disp.printf("%s: %.2f km", tr(STR_DISTANCE), gps.totalDistance);
 
-    // Navigation hint at bottom
-    y = DISPLAY_HEIGHT - 10;
+    // === RIGHT COLUMN (compass + mini-map) ===
+    int rx = 152;
+
+    // Compass rose
+    int compassCx = rx + 42;
+    int compassCy = disp.contentY() + 35;
+    drawCompass(disp, compassCx, compassCy, 16, gps.course);
+
+    // Heading label below compass
+    disp.setTextSize(1);
+    disp.setTextColor(TFT_WHITE);
+    disp.setCursor(rx, compassCy + 22);
+    // Cardinal direction from heading
+    const char* dirs[] = {"N","NE","E","SE","S","SW","W","NW"};
+    int dirIdx = ((int)(gps.course + 22.5) % 360) / 45;
+    disp.printf("%s %.0f", dirs[dirIdx], gps.course);
+
+    // Speed bar visualization
+    int barY = compassCy + 34;
     disp.setTextColor(TFT_DARKGREY);
-    disp.setCursor(2, y);
-    disp.print("[TAB]:next [1-6]:screen [Fn+S]:SOS");
+    disp.setCursor(rx, barY);
+    disp.print(tr(STR_SPEED));
+    barY += 9;
+    int maxBarW = DISPLAY_WIDTH - rx - 6;
+    int barW = (int)(gps.speed / 6.0 * maxBarW);
+    if (barW > maxBarW) barW = maxBarW;
+    if (barW < 1) barW = 1;
+    // Color based on speed
+    uint16_t spdColor = TFT_ORANGE;
+    if (gps.speed > 2.0) spdColor = TFT_YELLOW;
+    if (gps.speed > 4.0) spdColor = TFT_CYAN;
+    disp.fillRect(rx, barY, barW, 5, spdColor);
+    disp.drawRect(rx, barY, maxBarW, 5, TFT_DARKGREY);
+
+    // Altitude bar
+    barY += 10;
+    disp.setTextColor(TFT_DARKGREY);
+    disp.setCursor(rx, barY);
+    disp.print(tr(STR_ALT));
+    barY += 9;
+    // Normalize altitude roughly (2000-3000m range for demo)
+    int altBarW = (int)((gps.altitude - 2000.0) / 1000.0 * maxBarW);
+    if (altBarW > maxBarW) altBarW = maxBarW;
+    if (altBarW < 1) altBarW = 1;
+    disp.fillRect(rx, barY, altBarW, 5, TFT_GREEN);
+    disp.drawRect(rx, barY, maxBarW, 5, TFT_DARKGREY);
+
+    // Navigation hint at bottom
+    int hintY = DISPLAY_HEIGHT - 10;
+    disp.setTextColor(TFT_DARKGREY);
+    disp.setCursor(2, hintY);
+    if (recording) {
+        disp.print("[SPACE 3s]:stop [M]:mark [Fn+S]:SOS");
+    } else {
+        disp.print("[SPACE 3s]:rec [M]:mark [Fn+S]:SOS");
+    }
 }
