@@ -7,6 +7,7 @@
 #include <cstddef>
 
 #define RADIOLIB_ERR_NONE 0
+#define RADIOLIB_ERR_RX_TIMEOUT -6
 
 class SPIClass;
 
@@ -25,10 +26,13 @@ public:
     }
 
     int16_t transmit(uint8_t*, size_t) { return RADIOLIB_ERR_NONE; }
-    int16_t receive(uint8_t*, size_t) { return -1; } // no data by default
+    int16_t receive(uint8_t*, size_t) { return RADIOLIB_ERR_RX_TIMEOUT; }
+    int16_t startReceive() { return RADIOLIB_ERR_NONE; }
+    int16_t readData(uint8_t*, size_t) { return RADIOLIB_ERR_RX_TIMEOUT; }
 
     void setDio2AsRfSwitch(bool) {}
     void setCurrentLimit(float) {}
+    void setDio1Action(void(*)()) {}
     int16_t setSpreadingFactor(uint8_t) { return 0; }
     int16_t setBandwidth(float) { return 0; }
     int16_t setFrequency(float) { return 0; }

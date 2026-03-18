@@ -82,6 +82,9 @@ enum StringId : uint8_t {
     STR_HOLD_3S_CANCEL,
     STR_PLACE_WP,
     STR_SEND_LORA_MSG,
+    STR_WORLDMAP,
+    STR_ZOOM_INOUT,
+    STR_REC_HOLD_SPACE,
     STR_ACTIVATING_SOS,
     STR_CANCELLING_SOS,
     STR_STARTING_REC,
@@ -130,7 +133,7 @@ static const char* const STRING_TABLE[][2] = {
     // STR_DISTANCE
     {"Distance",            "Distanza"},
     // STR_SOS_HOLD_TO_ACTIVATE
-    {"Hold Fn+S for SOS",   "Tieni Fn+S per SOS"},
+    {"Hold G0 button for SOS", "Tieni G0 per SOS"},
     // STR_SOS_COUNTDOWN
     {"SOS in %ds...",       "SOS tra %ds..."},
     // STR_SOS_ACTIVE
@@ -138,7 +141,7 @@ static const char* const STRING_TABLE[][2] = {
     // STR_SOS_SENDING
     {"Sending SOS...",      "Invio SOS..."},
     // STR_SOS_HOLD_TO_CANCEL
-    {"Hold Fn+C to cancel", "Tieni Fn+C per annullare"},
+    {"Hold G0 to cancel",   "Tieni G0 per annullare"},
     // STR_SOS_CANCELLED
     {"SOS Cancelled",       "SOS Annullato"},
     // STR_SOS_ACK_RECEIVED
@@ -232,13 +235,19 @@ static const char* const STRING_TABLE[][2] = {
     // STR_CYCLE_SCREENS
     {"Cycle screens",       "Cambia schermo"},
     // STR_HOLD_3S_SOS
-    {"Hold 3s: send SOS",   "Tieni 3s: invia SOS"},
+    {"Hold 2s: send SOS",   "Tieni 2s: invia SOS"},
     // STR_HOLD_3S_CANCEL
-    {"Hold 3s: cancel SOS", "Tieni 3s: annulla"},
+    {"Hold 2s: cancel SOS", "Tieni 2s: annulla"},
     // STR_PLACE_WP
     {"Place waypoint",      "Segna punto"},
     // STR_SEND_LORA_MSG
     {"Send msg (screen 5)", "Invia msg (schermo 5)"},
+    // STR_WORLDMAP
+    {"World Map",           "Mappa Mondo"},
+    // STR_ZOOM_INOUT
+    {"z/x: zoom in/out",   "z/x: zoom +/-"},
+    // STR_REC_HOLD_SPACE
+    {"Hold SPACE: record",  "Tieni SPAZIO: registra"},
     // STR_ACTIVATING_SOS
     {"Activating SOS...",   "Attivazione SOS..."},
     // STR_CANCELLING_SOS

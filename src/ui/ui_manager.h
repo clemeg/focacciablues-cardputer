@@ -11,6 +11,15 @@
 // Forward declare screen draw functions
 void drawDashboard(DisplayManager& disp, const GpsData& gps, bool recording);
 void drawMap(DisplayManager& disp, GpsManager& gps, const Waypoint* waypoints, int wpCount);
+class StorageManager;
+void drawTrackScreen(DisplayManager& disp, GpsManager& gps,
+                     const Waypoint* waypoints, int wpCount,
+                     bool recording, int activeTab, bool backtrack,
+                     StorageManager* storage, int& histSel, int& histCnt);
+void drawWorldMap(DisplayManager& disp, GpsManager& gps, const Waypoint* waypoints, int wpCount, int zoomLevel,
+                  const MapCity* sdCities = nullptr, int sdCityCount = 0,
+                  const MapLayers* layers = nullptr, StorageManager* storage = nullptr,
+                  bool sdDirty = true);
 void drawElevation(DisplayManager& disp, GpsManager& gps, const GpsData& gps_data);
 void drawSatellites(DisplayManager& disp, const GpsData& gps);
 void drawLoRaScreen(DisplayManager& disp, LoRaMessage* messages, int msgCount,
@@ -45,6 +54,16 @@ private:
 
     Screen _currentScreen = SCREEN_DASHBOARD;
     bool _recording = false;        // track recording active
+    int _mapZoom = 3;               // Map zoom level (0-15)
+    int _trackTab = 0;              // Track screen tab: 0=Active, 1=History, 2=Stats
+    bool _backtrackMode = false;     // Backtrack navigation active
+    int _historySelected = 0;        // Selected file in history list
+    int _historyCount = 0;           // Number of GPX files found
+    int _mapZoomPrev = -1;           // Previous zoom (for dirty detection)
+    MapLayers _mapLayers;            // Layer visibility toggles
+    MapLayers _mapLayersPrev;        // Previous layers (for dirty detection)
+    bool _mapInfoPopup = false;      // "i" info popup on world map
+    bool _mapDirty = true;           // True = re-render SD layers
     uint32_t _recordStartMs = 0;    // when recording started
     int _settingsSelected = 0;
 
@@ -74,6 +93,10 @@ private:
 
     // Waypoint placed notification
     uint32_t _wpPlacedMs = 0;
+
+    // Recording toast notification
+    uint32_t _recToastMs = 0;
+    bool _recToastSdFail = false;
 
     // Settings info overlay (held while 'i' pressed)
     bool _settingsInfoHeld = false;

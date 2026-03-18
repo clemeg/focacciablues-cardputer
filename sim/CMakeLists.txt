@@ -30,6 +30,7 @@ set(FW_REUSE_SOURCES
     ${PROJECT_ROOT}/src/ui/screen_elevation.cpp
     ${PROJECT_ROOT}/src/ui/screen_help.cpp
     ${PROJECT_ROOT}/src/ui/screen_waypoint.cpp
+    ${PROJECT_ROOT}/src/ui/screen_tracks.cpp
     ${PROJECT_ROOT}/src/sos/sos_manager.cpp
     ${PROJECT_ROOT}/src/lora/lora_protocol.cpp
     ${PROJECT_ROOT}/src/lora/lora_manager.cpp

@@ -7,3 +7,6 @@
 *.hex
 sim/build/
 tracks/
+.DS_Store
+__pycache__/
+utils/srtm_cache/

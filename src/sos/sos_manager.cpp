@@ -1,10 +1,26 @@
 #include "sos_manager.h"
-#include <Arduino.h>
+#include <M5Cardputer.h>
+#include <time.h>
 
-void SosManager::begin(LoRaManager* lora, GpsManager* gps, uint32_t deviceId) {
+// Convert GPS date "YYYY-MM-DD" + time "HH:MM:SS" to unix timestamp
+static uint32_t gpsToUnix(const char* date, const char* timeStr) {
+    struct tm t = {};
+    if (strlen(date) < 10 || strlen(timeStr) < 8) return 0;
+    t.tm_year = atoi(date) - 1900;
+    t.tm_mon  = atoi(date + 5) - 1;
+    t.tm_mday = atoi(date + 8);
+    t.tm_hour = atoi(timeStr);
+    t.tm_min  = atoi(timeStr + 3);
+    t.tm_sec  = atoi(timeStr + 6);
+    return (uint32_t)mktime(&t);
+}
+
+void SosManager::begin(LoRaManager* lora, GpsManager* gps, uint32_t deviceId,
+                       const char* deviceName) {
     _lora = lora;
     _gps = gps;
     _deviceId = deviceId;
+    strncpy(_deviceName, deviceName, sizeof(_deviceName) - 1);
     _state = SOS_IDLE;
     Serial.println("[SOS] Manager initialized");
 }
@@ -115,10 +131,10 @@ void SosManager::broadcast() {
     msg.lat = gpsData.lat;
     msg.lon = gpsData.lon;
     msg.altitude = gpsData.altitude;
-    msg.battery = 100; // TODO: read actual battery level
-    msg.timestamp = 0; // TODO: convert GPS time to unix timestamp
+    msg.battery = (uint8_t)M5.Power.getBatteryLevel();
+    msg.timestamp = gpsToUnix(gpsData.utcDate, gpsData.utcTime);
     msg.fixAgeMs = gpsData.fixAgeMs;
-    strncpy(msg.text, "SOS", sizeof(msg.text));
+    snprintf(msg.text, sizeof(msg.text), "SOS %s", _deviceName);
 
     uint8_t buf[PROTOCOL_MAX_PACKET];
     size_t len = LoRaProtocol::encode(msg, buf, sizeof(buf));

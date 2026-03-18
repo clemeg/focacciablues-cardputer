@@ -68,27 +68,41 @@ void drawLoRaScreen(DisplayManager& disp, LoRaMessage* messages, int msgCount,
                     break;
             }
 
-            // Device ID (short)
+            // Sender name or ID
             disp.setCursor(35, y);
-            disp.setTextColor(TFT_DARKGREY);
-            disp.printf("%04X", msg.deviceId & 0xFFFF);
+            disp.setTextColor(TFT_CYAN);
+            if (msg.text[0] && (msg.type == MSG_BEACON || msg.type == MSG_SOS)) {
+                // Beacon/SOS: text field contains device name
+                char name[12];
+                // For SOS, text is "SOS Name", extract name part
+                const char* src = msg.text;
+                if (msg.type == MSG_SOS && strncmp(src, "SOS ", 4) == 0) src += 4;
+                strncpy(name, src, 11);
+                name[11] = 0;
+                disp.print(name);
+            } else {
+                disp.printf("%04X", msg.deviceId & 0xFFFF);
+            }
 
-            // Text content
-            disp.setCursor(70, y);
+            // Text content or coordinates
+            disp.setCursor(95, y);
             disp.setTextColor(TFT_WHITE);
-            if (msg.text[0]) {
-                // Truncate to fit
-                char truncated[30];
-                strncpy(truncated, msg.text, 29);
-                truncated[29] = 0;
-                disp.print(truncated);
-            } else if (msg.type == MSG_SOS || msg.type == MSG_BEACON) {
+            if (msg.type == MSG_TEXT && msg.text[0]) {
+                char trunc[24];
+                strncpy(trunc, msg.text, 23);
+                trunc[23] = 0;
+                disp.print(trunc);
+            } else if (msg.type == MSG_SOS) {
+                disp.setTextColor(TFT_RED);
+                disp.printf("%.4f,%.4f", msg.lat, msg.lon);
+            } else if (msg.type == MSG_BEACON) {
+                disp.setTextColor(TFT_DARKGREY);
                 disp.printf("%.4f,%.4f", msg.lat, msg.lon);
             }
 
             // RSSI for received messages
-            if (msg.incoming) {
-                disp.setCursor(210, y);
+            if (msg.incoming && msg.rssi != 0) {
+                disp.setCursor(215, y);
                 disp.setTextColor(TFT_DARKGREY);
                 disp.printf("%d", msg.rssi);
             }

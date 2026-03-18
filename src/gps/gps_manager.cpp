@@ -1,7 +1,7 @@
 #include "gps_manager.h"
 #include <Arduino.h>
 
-static HardwareSerial GpsSerial(1);
+static HardwareSerial GpsSerial(2);
 
 void GpsManager::begin() {
     _mutex = xSemaphoreCreateMutex();

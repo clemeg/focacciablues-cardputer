@@ -2,14 +2,41 @@
 
 #include "Arduino.h"
 #include <cstdio>
+#include <cstring>
+#include <sys/stat.h>
 
-// SD mock for simulator - writes GPX files to local filesystem
+// SD card simulation — maps /cardputer-sos/* to sdcard/cardputer-sos/* in repo
+// This allows the simulator to read SD map/city binary files
+
+#define FILE_READ  0
+#define FILE_WRITE 1
+
 class SimFile {
     FILE* _fp = nullptr;
+    long _size = 0;
+    char _name[64] = "";
 public:
     SimFile() {}
-    SimFile(FILE* fp) : _fp(fp) {}
+    SimFile(FILE* fp) : _fp(fp) {
+        if (_fp) {
+            long pos = ftell(_fp);
+            fseek(_fp, 0, SEEK_END);
+            _size = ftell(_fp);
+            fseek(_fp, pos, SEEK_SET);
+        }
+    }
     operator bool() const { return _fp != nullptr; }
+    size_t size() const { return (size_t)_size; }
+    const char* name() const { return _name; }
+    SimFile openNextFile() { return SimFile(); } // stub for directory listing
+
+    // Reading
+    size_t read(uint8_t* buf, size_t len) {
+        if (!_fp) return 0;
+        return fread(buf, 1, len, _fp);
+    }
+
+    // Writing
     void println(const char* s) { if (_fp) fprintf(_fp, "%s\n", s); }
     void printf(const char* fmt, ...) {
         if (!_fp) return;
@@ -22,41 +49,84 @@ public:
     void close() { if (_fp) { fclose(_fp); _fp = nullptr; } }
 };
 
-// Use SimFile instead of File for SD operations
 #define File SimFile
 
+class SPIClass;
+
 class SDClass {
+    char _basePath[256] = "";
 public:
-    bool begin(int = -1) {
-        ::printf("[SD-SIM] SD card simulation active (local filesystem)\n");
-        return true; // Always available in simulator
+    // Accept any begin() signature
+    bool begin(int cs = -1, ...) {
+        // Find the sdcard/ directory relative to CWD or one level up
+        struct stat st;
+        // Try various relative paths (sim may run from different CWDs)
+        const char* tries[] = {
+            "sdcard", "../sdcard", "../../sdcard",
+            "sim/../sdcard", "../sim/../sdcard", nullptr
+        };
+        _basePath[0] = '\0';
+        for (int i = 0; tries[i]; i++) {
+            if (stat(tries[i], &st) == 0) {
+                snprintf(_basePath, sizeof(_basePath), "%s", tries[i]);
+                break;
+            }
+        }
+        ::printf("[SD-SIM] SD simulation active (base: %s)\n",
+                 _basePath[0] ? _basePath : "NOT FOUND");
+        return _basePath[0] != '\0';
     }
-    SimFile open(const char* path, int mode = 0) {
-        (void)mode;
-        // Create directories if needed
-        // Strip leading / for local path
-        const char* localPath = path;
-        if (localPath[0] == '/') localPath++;
 
-        // Create parent directories
-        char dir[256];
-        snprintf(dir, sizeof(dir), "%s", localPath);
-        char* lastSlash = strrchr(dir, '/');
-        if (lastSlash) {
-            *lastSlash = '\0';
-            char cmd[300];
-            snprintf(cmd, sizeof(cmd), "mkdir -p %s", dir);
-            system(cmd);
-        }
+    SimFile open(const char* path, int mode = FILE_READ) {
+        char localPath[512];
+        // Map /cardputer-sos/* to sdcard/cardputer-sos/*
+        const char* p = path;
+        if (p[0] == '/') p++;
+        snprintf(localPath, sizeof(localPath), "%s/%s", _basePath, p);
 
-        FILE* fp = fopen(localPath, "w");
-        if (fp) {
-            ::printf("[SD-SIM] Opened file: %s\n", localPath);
+        if (mode == FILE_WRITE) {
+            // Create parent dirs
+            char dir[512];
+            snprintf(dir, sizeof(dir), "%s", localPath);
+            char* lastSlash = strrchr(dir, '/');
+            if (lastSlash) {
+                *lastSlash = '\0';
+                char cmd[600];
+                snprintf(cmd, sizeof(cmd), "mkdir -p '%s'", dir);
+                system(cmd);
+            }
+            FILE* fp = fopen(localPath, "w");
+            return SimFile(fp);
         } else {
-            ::printf("[SD-SIM] Failed to open: %s\n", localPath);
+            FILE* fp = fopen(localPath, "rb");
+            if (!fp) {
+                static int logCount = 0;
+                if (logCount++ < 5)
+                    ::printf("[SD-SIM] open FAILED: %s\n", localPath);
+            }
+            return SimFile(fp);
         }
-        return SimFile(fp);
+    }
+
+    bool exists(const char* path) {
+        char localPath[512];
+        const char* p = path;
+        if (p[0] == '/') p++;
+        snprintf(localPath, sizeof(localPath), "%s/%s", _basePath, p);
+        struct stat st;
+        return stat(localPath, &st) == 0;
+    }
+
+    bool mkdir(const char* path) {
+        char localPath[512];
+        const char* p = path;
+        if (p[0] == '/') p++;
+        snprintf(localPath, sizeof(localPath), "%s/%s", _basePath, p);
+        char cmd[600];
+        snprintf(cmd, sizeof(cmd), "mkdir -p '%s'", localPath);
+        return system(cmd) == 0;
     }
 };
 
-static SDClass SD;
+inline SDClass& _getSD() { static SDClass inst; return inst; }
+#define SD (_getSD())

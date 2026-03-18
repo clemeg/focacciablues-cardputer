@@ -80,15 +80,39 @@ struct Waypoint {
 #define MAX_WAYPOINTS 50
 
 // =============================================================================
+// Map City (shared between firmware PROGMEM + SD loading)
+// =============================================================================
+struct MapCity {
+    int16_t lat10;
+    int16_t lon10;
+    char name[12];
+};
+
+// =============================================================================
+// Map Layer Visibility
+// =============================================================================
+struct MapLayers {
+    bool coastlines = true;   // always on (PROGMEM)
+    bool borders = true;      // SD: borders.bin
+    bool states = false;      // SD: states.bin
+    bool rivers = true;       // SD: rivers.bin
+    bool lakes = true;        // SD: lakes.bin
+    bool urban = false;       // SD: urban.bin
+    bool cities = true;       // firmware + SD cities
+    bool contours = false;    // SD: contours (future)
+};
+
+// =============================================================================
 // Screens
 // =============================================================================
 enum Screen : uint8_t {
     SCREEN_DASHBOARD = 0,
-    SCREEN_MAP,
+    SCREEN_MAP,           // GPS trail map (original)
     SCREEN_ELEVATION,
     SCREEN_SATELLITES,
     SCREEN_LORA,
     SCREEN_SOS,
+    SCREEN_WORLDMAP,      // Vector world map with zoom
     SCREEN_SETTINGS,
     SCREEN_HELP,
     SCREEN_COUNT
@@ -126,4 +150,5 @@ struct AppSettings {
     uint32_t deviceId = 0; // auto-generated from MAC
     uint16_t screenTimeoutSec = 0;     // 0 = never, else seconds
     uint16_t gpsTrackIntervalSec = 5;  // GPS track point interval in seconds
+    char deviceName[12] = "Cardputer";  // Broadcast name (editable in settings)
 };

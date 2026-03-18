@@ -1,5 +1,6 @@
 #include "ui_manager.h"
 #include "../i18n/strings.h"
+#include "../utils/solar.h"
 #include <cmath>
 
 // Draw a mini compass rose with heading indicator
@@ -86,8 +87,7 @@ void drawDashboard(DisplayManager& disp, const GpsData& gps, bool recording) {
     disp.print("|");
     disp.setTextColor(TFT_WHITE);
     disp.setCursor(116, y);
-    disp.printf("%.0f", gps.course);
-    disp.print("\xF8"); // degree symbol attempt, falls back to char
+    disp.printf("%.0f*", gps.course);
     y += 12;
 
     // Divider
@@ -111,8 +111,41 @@ void drawDashboard(DisplayManager& disp, const GpsData& gps, bool recording) {
     disp.setTextColor(TFT_GREEN);
     disp.setCursor(2, y);
     disp.printf("%s: %.2f km", tr(STR_DISTANCE), gps.totalDistance);
+    y += 10;
 
-    // === RIGHT COLUMN (compass + mini-map) ===
+    // Sunrise/sunset (calculated from GPS position + date)
+    if (gps.hasFix && gps.utcDate[0] != '0') {
+        int yr = 0, mo = 0, da = 0;
+        sscanf(gps.utcDate, "%d-%d-%d", &yr, &mo, &da);
+        if (yr > 2000) {
+            SolarTimes st = calcSunriseSunset(gps.lat, gps.lon, yr, mo, da);
+            if (st.valid) {
+                int hr = 0, mn = 0;
+                sscanf(gps.utcTime, "%d:%d", &hr, &mn);
+                int minsLeft = minutesUntilSunset(st.sunsetHour, hr, mn);
+
+                int minsToRise = minutesUntilSunset(st.sunriseHour, hr, mn);
+                // Sunrise is tomorrow if it's negative and we're past sunset
+                if (minsToRise < 0) minsToRise += 24 * 60;
+
+                disp.setCursor(2, y);
+                if (minsLeft > 0) {
+                    // Daytime: yellow > orange (golden hour ~60min) > red (<30min)
+                    uint16_t sc = TFT_YELLOW;
+                    if (minsLeft <= 60) sc = TFT_ORANGE;
+                    if (minsLeft <= 30) sc = TFT_RED;
+                    disp.setTextColor(sc);
+                    disp.printf("Sunset -%dh%02d", minsLeft / 60, minsLeft % 60);
+                } else {
+                    // Nighttime: show countdown to sunrise
+                    disp.setTextColor(TFT_DARKGREY);
+                    disp.printf("Sunrise -%dh%02d", minsToRise / 60, minsToRise % 60);
+                }
+            }
+        }
+    }
+
+    // === RIGHT COLUMN (compass) ===
     int rx = 152;
 
     // Compass rose
@@ -164,8 +197,8 @@ void drawDashboard(DisplayManager& disp, const GpsData& gps, bool recording) {
     disp.setTextColor(TFT_DARKGREY);
     disp.setCursor(2, hintY);
     if (recording) {
-        disp.print("[SPACE 3s]:stop [M]:mark [Fn+S]:SOS");
+        disp.print("[SPC 2s]:stop [M]:mark [G0]:SOS");
     } else {
-        disp.print("[SPACE 3s]:rec [M]:mark [Fn+S]:SOS");
+        disp.print("[SPC 2s]:rec [M]:mark [G0]:SOS");
     }
 }

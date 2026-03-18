@@ -10,10 +10,8 @@
 #include "storage/storage_manager.h"
 #include "i18n/strings.h"
 
-// Global language setting (referenced by strings.h)
 Language currentLanguage = LANG_EN;
 
-// Module instances
 static GpsManager gpsManager;
 static LoRaManager loraManager;
 static SosManager sosManager;
@@ -22,26 +20,22 @@ static UiManager uiManager;
 static StorageManager storageManager;
 static AppSettings appSettings;
 
-// LoRa receive buffer
 static uint8_t loraRxBuf[PROTOCOL_MAX_PACKET];
-
-// Beacon timing
 static uint32_t lastBeaconMs = 0;
-
-// LoRa receive polling
 static uint32_t lastLoRaPollMs = 0;
 #define LORA_POLL_INTERVAL_MS 100
 
 void setup() {
-    // Initialize M5Cardputer
     auto cfg = M5.config();
     M5Cardputer.begin(cfg);
+    Serial.begin(115200);
 
     Serial.println("=================================");
-    Serial.println("  Cardputer SOS Firmware v1.0");
+    Serial.printf( "  Cardputer SOS Firmware %s\n", FW_VERSION);
     Serial.println("=================================");
+    Serial.printf("[MAIN] Detected board: %d\n", (int)M5.getBoard());
 
-    // Load settings
+    // Load settings (SD init with correct CS pin to avoid GPIO 11 conflict)
     storageManager.begin();
     storageManager.loadSettings(appSettings);
     currentLanguage = appSettings.language;
@@ -49,7 +43,8 @@ void setup() {
     // Initialize display
     displayManager.begin();
     displayManager.clear();
-    displayManager.drawCenteredText("Cardputer SOS", 30, TFT_CYAN, 2);
+    displayManager.drawCenteredText("Cardputer SOS", 20, TFT_CYAN, 2);
+    displayManager.drawCenteredText(FW_VERSION, 38, TFT_DARKGREY);
     displayManager.drawCenteredText("Initializing...", 60, TFT_WHITE);
     displayManager.pushSprite();
 
@@ -70,9 +65,15 @@ void setup() {
 
     // Initialize LoRa
     bool loraOk = loraManager.begin();
+    if (loraOk) {
+        loraManager.startReceive();
+    }
+
+    // Initialize SD card using LoRa's SPI bus (shared pins: CLK=40, MOSI=14, MISO=39)
+    storageManager.initSd(loraManager.getSpi());
 
     // Initialize SOS Manager
-    sosManager.begin(&loraManager, &gpsManager, appSettings.deviceId);
+    sosManager.begin(&loraManager, &gpsManager, appSettings.deviceId, appSettings.deviceName);
 
     // Initialize UI
     uiManager.begin(&displayManager, &gpsManager, &loraManager,
@@ -80,22 +81,23 @@ void setup() {
 
     // Show init result
     displayManager.clear();
-    displayManager.drawCenteredText("Cardputer SOS", 25, TFT_CYAN, 2);
+    displayManager.drawCenteredText("Cardputer SOS", 20, TFT_CYAN, 2);
+    displayManager.drawCenteredText(FW_VERSION, 38, TFT_DARKGREY);
 
     displayManager.setCursor(20, 55);
     displayManager.setTextSize(1);
     displayManager.setTextColor(TFT_GREEN);
     displayManager.print("GPS: OK");
 
-    displayManager.setCursor(20, 70);
+    displayManager.setCursor(120, 55);
     displayManager.setTextColor(loraOk ? TFT_GREEN : TFT_RED);
     displayManager.printf("LoRa: %s", loraOk ? "OK" : "FAIL");
 
-    displayManager.setCursor(20, 85);
+    displayManager.setCursor(20, 70);
     displayManager.setTextColor(TFT_WHITE);
     displayManager.printf("ID: %08X", appSettings.deviceId);
 
-    displayManager.setCursor(20, 100);
+    displayManager.setCursor(20, 90);
     displayManager.setTextColor(TFT_DARKGREY);
     displayManager.print("Press any key...");
     displayManager.pushSprite();
@@ -114,7 +116,6 @@ void setup() {
 }
 
 void loop() {
-    // Update SOS state machine
     sosManager.update();
 
     // Poll LoRa for incoming messages
@@ -129,11 +130,7 @@ void loop() {
                     msg.rssi = loraManager.getLastRSSI();
                     msg.snr = loraManager.getLastSNR();
                     msg.incoming = true;
-
-                    // Process SOS ACKs
                     sosManager.processIncoming(msg);
-
-                    // Add to UI message list
                     uiManager.addLoRaMessage(msg);
                 }
             }
@@ -156,7 +153,8 @@ void loop() {
                 beacon.lat = gpsData.lat;
                 beacon.lon = gpsData.lon;
                 beacon.altitude = gpsData.altitude;
-                beacon.battery = 100; // TODO: actual battery
+                beacon.battery = (uint8_t)M5.Power.getBatteryLevel();
+                strncpy(beacon.text, appSettings.deviceName, sizeof(beacon.text));
                 beacon.incoming = false;
 
                 uint8_t buf[PROTOCOL_MAX_PACKET];
@@ -178,6 +176,5 @@ void loop() {
     // Update UI (handles input + rendering)
     uiManager.update();
 
-    // Small delay to prevent watchdog issues
     delay(10);
 }

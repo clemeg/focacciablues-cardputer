@@ -1,13 +1,21 @@
 #pragma once
 
 // =============================================================================
+// Firmware Version
+// =============================================================================
+#define FW_VERSION        "v1.8.0"
+#define FW_VERSION_MAJOR  1
+#define FW_VERSION_MINOR  8
+#define FW_VERSION_PATCH  0
+
+// =============================================================================
 // Pin Definitions - M5Stack Cardputer ADV + Cap LoRa-1262
 // =============================================================================
 
 // GPS (ATGM336H) - UART
 #define GPS_RX_PIN        15
 #define GPS_TX_PIN        13
-#define GPS_BAUD_RATE     9600
+#define GPS_BAUD_RATE     115200
 
 // LoRa (SX1262) - SPI
 #define LORA_NSS_PIN      5
@@ -33,8 +41,8 @@
 // =============================================================================
 // SOS Configuration
 // =============================================================================
-#define SOS_ACTIVATE_HOLD_MS  3000    // 3 seconds hold to activate
-#define SOS_CANCEL_HOLD_MS    3000    // 3 seconds hold to cancel
+#define SOS_ACTIVATE_HOLD_MS  2000    // 2 seconds hold to activate
+#define SOS_CANCEL_HOLD_MS    2000    // 2 seconds hold to cancel
 #define SOS_COUNTDOWN_MS      5000    // 5 seconds countdown before first broadcast
 #define SOS_BROADCAST_INTERVAL_MS 30000 // 30 seconds between broadcasts
 #define SOS_FLASH_INTERVAL_MS 500     // Display flash interval

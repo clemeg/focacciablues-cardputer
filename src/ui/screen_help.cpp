@@ -10,57 +10,43 @@ void drawHelpScreen(DisplayManager& disp) {
     disp.setTextColor(TFT_CYAN);
     disp.setCursor(2, y);
     disp.print(tr(STR_GUIDE));
-    y += 12;
+    y += 11;
 
     disp.drawLine(2, y, DISPLAY_WIDTH - 2, y, TFT_DARKGREY);
     y += 3;
 
-    // Key bindings
-    disp.setTextColor(TFT_YELLOW);
-    disp.setCursor(2, y);
-    disp.print("TAB");
-    disp.setTextColor(TFT_WHITE);
-    disp.setCursor(38, y);
-    disp.print(tr(STR_CYCLE_SCREENS));
-    y += 10;
-
-    disp.setTextColor(TFT_RED);
-    disp.setCursor(2, y);
-    disp.print("Fn+S");
-    disp.setTextColor(TFT_WHITE);
-    disp.setCursor(38, y);
-    disp.print(tr(STR_HOLD_3S_SOS));
-    y += 10;
-
-    disp.setTextColor(TFT_RED);
-    disp.setCursor(2, y);
-    disp.print("Fn+C");
-    disp.setTextColor(TFT_WHITE);
-    disp.setCursor(38, y);
-    disp.print(tr(STR_HOLD_3S_CANCEL));
-    y += 10;
-
-    disp.setTextColor(TFT_GREEN);
-    disp.setCursor(2, y);
-    disp.print("M");
-    disp.setTextColor(TFT_WHITE);
-    disp.setCursor(38, y);
-    disp.print(tr(STR_PLACE_WP));
-    y += 12;
-
-    // Divider
-    disp.drawLine(2, y, DISPLAY_WIDTH - 2, y, TFT_DARKGREY);
-    y += 3;
-
-    // Screens overview - compact 4x2
-    const char* names[] = {
-        "Dash", "Map", "Elev", "Sats",
-        "LoRa", "SOS", "Setup", "Help"
+    // Key bindings - compact
+    auto helpLine = [&](const char* key, uint16_t keyColor, const char* desc) {
+        disp.setTextColor(keyColor);
+        disp.setCursor(2, y);
+        disp.print(key);
+        disp.setTextColor(TFT_WHITE);
+        disp.setCursor(44, y);
+        disp.print(desc);
+        y += 9;
     };
-    for (int i = 0; i < 8; i++) {
-        int col = i % 4;
-        int row = i / 4;
-        int sx = 2 + col * 60;
+
+    helpLine("TAB",    TFT_YELLOW, tr(STR_CYCLE_SCREENS));
+    helpLine("G0",     TFT_RED,    tr(STR_HOLD_3S_SOS));
+    helpLine("G0",     TFT_RED,    tr(STR_HOLD_3S_CANCEL));
+    helpLine("M",      TFT_GREEN,  tr(STR_PLACE_WP));
+    helpLine("z/x",    TFT_CYAN,   tr(STR_ZOOM_INOUT));
+    helpLine("SPACE",  TFT_GREEN,  tr(STR_REC_HOLD_SPACE));
+
+    y += 1;
+    disp.drawLine(2, y, DISPLAY_WIDTH - 2, y, TFT_DARKGREY);
+    y += 3;
+
+    // Screens overview - 3 rows of 3
+    const char* names[] = {
+        "Dash", "Trail", "Elev",
+        "Sats", "LoRa",  "SOS",
+        "World", "Setup", "Help"
+    };
+    for (int i = 0; i < 9; i++) {
+        int col = i % 3;
+        int row = i / 3;
+        int sx = 2 + col * 80;
         int sy = y + row * 10;
 
         disp.setTextColor(TFT_CYAN);

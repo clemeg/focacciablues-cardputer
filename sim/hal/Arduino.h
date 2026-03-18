@@ -53,6 +53,25 @@ public:
     int read() { return -1; }
 };
 
+// PROGMEM / pgm_read stubs (no-op on native)
+#define PROGMEM
+#define pgm_read_word(addr) (*(const int16_t*)(addr))
+#define pgm_read_byte(addr) (*(const uint8_t*)(addr))
+#define memcpy_P(dest, src, n) memcpy(dest, src, n)
+#define IRAM_ATTR
+
+// GPIO stubs
+#define INPUT 0x01
+#define OUTPUT 0x02
+#define INPUT_PULLUP 0x05
+#define LOW 0
+#define HIGH 1
+static inline void pinMode(int, int) {}
+static inline int digitalRead(int) { return 0; }
+static inline void digitalWrite(int, int) {}
+static inline int digitalPinToInterrupt(int pin) { return pin; }
+static inline void attachInterrupt(int, void(*)(), int) {}
+
 // Arduino min/max/constrain
 using std::min;
 using std::max;

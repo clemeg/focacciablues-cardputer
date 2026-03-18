@@ -68,10 +68,9 @@ size_t LoRaProtocol::encodeMeshtastic(const LoRaMessage& msg, uint8_t* buf, size
     // by Meshtastic devices on the same channel.
     // Full Meshtastic uses protobuf - this is a simplified version.
 
-    // For now, encode as our custom protocol with a different magic byte
+    // Encodes as our custom protocol with a different magic byte
     // to indicate Meshtastic-compatible mode. A full implementation would
     // use actual protobuf encoding matching Meshtastic's wire format.
-    // TODO: Implement actual Meshtastic protobuf encoding
 
     if (bufSize < 32) return 0;
 

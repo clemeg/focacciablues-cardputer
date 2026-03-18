@@ -39,7 +39,7 @@ static uint16_t speedToColor(double speed) {
 
 void drawElevation(DisplayManager& disp, GpsManager& gps, const GpsData& gpsData) {
     // Get track points
-    TrackPoint points[TRACK_BUFFER_SIZE];
+    static TrackPoint points[TRACK_BUFFER_SIZE]; // static to avoid 6KB stack overflow
     int count = 0;
     gps.getTrackPoints(points, count, TRACK_BUFFER_SIZE);
 

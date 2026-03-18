@@ -175,4 +175,8 @@ bool isKeyPressed(char c) {
     return gKeysDown.count((SDL_Keycode)c) > 0;
 }
 
+bool isRawKeyDown(int sdlKey) {
+    return gKeysDown.count((SDL_Keycode)sdlKey) > 0;
+}
+
 } // namespace SimBackend

@@ -8,7 +8,8 @@
 
 class SosManager {
 public:
-    void begin(LoRaManager* lora, GpsManager* gps, uint32_t deviceId);
+    void begin(LoRaManager* lora, GpsManager* gps, uint32_t deviceId,
+               const char* deviceName = "SOS");
     void update(); // call every loop iteration
 
     SosState getState() { return _state; }
@@ -31,6 +32,7 @@ private:
     LoRaManager* _lora = nullptr;
     GpsManager* _gps = nullptr;
     uint32_t _deviceId = 0;
+    char _deviceName[12] = "SOS";
 
     uint32_t _countdownStartMs = 0;
     uint32_t _lastBroadcastMs = 0;

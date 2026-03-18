@@ -154,6 +154,7 @@ namespace SimBackend {
     };
     KeyState getKeyState();
     bool isKeyPressed(char c);
+    bool isRawKeyDown(int sdlKey); // Check raw SDL keycode
 }
 
 // ============================================================================
@@ -185,6 +186,21 @@ public:
     void pushSprite(int, int) {
         SimBackend::updateTexture(_fb, _w, _h);
         SimBackend::present();
+    }
+
+    // Push to another canvas (for sprite compositing)
+    void pushSprite(M5Canvas* dst, int ox, int oy, uint16_t transColor = 0) {
+        if (!dst || !dst->_fb || !_fb) return;
+        for (int y = 0; y < _h; y++) {
+            for (int x = 0; x < _w; x++) {
+                uint16_t c = _fb[y * _w + x];
+                if (c != transColor) {
+                    int dx = ox + x, dy = oy + y;
+                    if (dx >= 0 && dx < dst->_w && dy >= 0 && dy < dst->_h)
+                        dst->_fb[dy * dst->_w + dx] = c;
+                }
+            }
+        }
     }
 
     // Drawing primitives
@@ -310,6 +326,14 @@ private:
 // ============================================================================
 class M5Display {
 public:
+    void setBrightness(int) {}
+    void setRotation(int) {}
+    void fillScreen(uint16_t) {}
+    void setTextSize(int) {}
+    void setTextColor(uint16_t, uint16_t = 0) {}
+    void setCursor(int, int) {}
+    void print(const char*) {}
+    void printf(const char*, ...) {}
 };
 
 // ============================================================================
@@ -353,10 +377,23 @@ private:
 // ============================================================================
 struct M5Config {};
 
+struct Power_Class {
+    int getBatteryLevel() { return 75; }
+};
+
+struct Button_Class {
+    // In sim, F1 key maps to G0 (BtnA)
+    bool isPressed() { return SimBackend::isRawKeyDown(0x4000003A); } // SDLK_F1
+    bool wasPressed() { return false; }
+    bool pressedFor(uint32_t) { return false; }
+};
+
 class M5Cardputer_Class {
 public:
     M5Display Display;
     Keyboard_Class Keyboard;
+    Power_Class Power;
+    Button_Class BtnA;
 
     void begin(M5Config) {
         SimBackend::init();
